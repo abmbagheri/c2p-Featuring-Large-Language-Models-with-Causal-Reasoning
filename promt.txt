@@ -1,0 +1,1051 @@
+I have developed an algorithm that runs in 9 subtasks to evaluate a "hypothesis" given a "premise". Below, I provide examples on how to execute the 9 subtasks of the algorithm for different premises and hypotheses step-by-step with the exact expected results. Examples:
+Premise: Suppose there is a closed system of 4 variables, A, B, C and D. All the statistical relations among these 4 variables are as follows: A correlates with B. A correlates with D. B correlates with D. C correlates with D. However, A is independent of C. A and C are independent given B. B is independent of C. B and C are independent given A.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of B and C.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 4, 'names_of_random_variables': ['A', 'B', 'C', 'D']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'B'], ['A', 'D'], ['B', 'D'], ['C', 'D']], 'Unconditional Independencies': [['A', 'C'], ['B', 'C']], 'Conditional Independencies': [['A', 'C'], ['B', 'C']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 0, 'D': 1}, 'B': {'A': 1, 'B': 0, 'C': 0, 'D': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 0, 'D': 1}, 'B': {'A': 1, 'B': 0, 'C': 0, 'D': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['B', 'D']], 'B': [['A', 'D']], 'D': [['A', 'B'], ['A', 'C'], ['B', 'C']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{'D': [['A', 'C'], ['B', 'C']]}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 0, 'D': 1}, 'B': {'A': 1, 'B': 0, 'C': 0, 'D': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'D': {'A': 0, 'B': 0, 'C': 0, 'D': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+Step 1: Check the adjacency matrix for the relationship between B and C. According to the matrix, matrix["B"]["C"] = 0 and matrix["C"]["B"] = 0. This means there is no direct causal relationship between B and C.
+
+Step 2: Check if there is a collider for B and C. According to rule 4, a variable "R" is a collider if the matrix entries in ["R","B"] = 0, ["R","C"] = 0, ["B","R"] = 1 and ["C","R"] = 1. 
+
+Step 3: Check each variable in the matrix to see if it could be a collider for B and C. 
+
+- For "A", matrix["A"]["B"] = 1 and matrix["A"]["C"] = 0, and matrix["B"]["A"] = 1 and matrix["C"]["A"] = 0. So, "A" is not a collider for B and C.
+- For "D", matrix["D"]["B"] = 0 and matrix["D"]["C"] = 0, and matrix["B"]["D"] = 1 and matrix["C"]["D"] = 1. So, "D" is a collider for B and C.
+
+Step 4: Since we found a collider "D" for B and C, the hypothesis that there exists at least one collider (i.e., common effect) of B and C is correct.
+Final Answer: "Yes" 
+_________________________________________________________________
+Premise: Suppose there is a closed system of 4 variables, A, B, C and D. All the statistical relations among these 4 variables are as follows: A correlates with D. B correlates with D. C correlates with D. However, A is independent of B. A and B are independent given C. A is independent of C. A and C are independent given B. B is independent of C. B and C are independent given A.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of A and C.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 4, 'names_of_random_variables': ['A', 'B', 'C', 'D']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'D'], ['B', 'D'], ['C', 'D']], 'Unconditional Independencies': [['A', 'B'], ['A', 'C'], ['B', 'C']], 'Conditional Independencies': [['A', 'B'], ['A', 'C'], ['B', 'C']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'B': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'B': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'D': [['A', 'B'], ['A', 'C'], ['B', 'C']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{'D': [['A', 'B'], ['A', 'C'], ['B', 'C']]}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'B': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1}, 'D': {'A': 0, 'B': 0, 'C': 0, 'D': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+
+Step 1: Check the adjacency matrix for the relationship between A and C. According to the matrix, matrix["A"]["C"] = 0 and matrix["C"]["A"] = 0. This means there is no direct causal relationship between A and C.
+
+Step 2: Check if there is a collider for A and B. According to rule 4, a variable "R" is a collider if the matrix entries in ["R","A"] = 0, ["R","C"] = 0, ["A","R"] = 1 and ["C","R"] = 1. 
+
+Step 3: Check each variable in the matrix to see if it could be a collider for A and C. 
+
+- For "B", matrix["C"]["A"] = 0 and matrix["C"]["B"] = 0, and matrix["A"]["C"] = 0 and matrix["B"]["C"] = 0. So, "B" is not a collider for A and C.
+- For "D", matrix["D"]["A"] = 0 and matrix["D"]["C"] = 0, and matrix["A"]["D"] = 1 and matrix["C"]["D"] = 1. So, "D" is a collider for A and C.
+
+Step 4: Since we found a collider "D" for A and B, the hypothesis that there exists at least one collider (i.e., common effect) of A and C is correct.
+Final Answer: "Yes" 
+_________________________________________________________________
+Premise: Suppose there is a closed system of 4 variables, A, B, C and D. All the statistical relations among these 4 variables are as follows: A correlates with C. A correlates with D. B correlates with C. B correlates with D. C correlates with D. However, A is independent of B. C and D are independent given A and B.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of A and B.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 4, 'names_of_random_variables': ['A', 'B', 'C', 'D']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'C'], ['A', 'D'], ['B', 'C'], ['B', 'D'], ['C', 'D']], 'Unconditional Independencies': [['A', 'B']], 'Conditional Independencies': [['C', 'D']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1}, 'B': {'A': 0, 'B': 0, 'C': 1, 'D': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1}, 'B': {'A': 0, 'B': 0, 'C': 1, 'D': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 0}, 'D': {'A': 1, 'B': 1, 'C': 0, 'D': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['C', 'D']], 'B': [['C', 'D']], 'C': [['A', 'B']], 'D': [['A', 'B']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{'C': [['A', 'B']], 'D': [['A', 'B']]}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1}, 'B': {'A': 0, 'B': 0, 'C': 1, 'D': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 0}, 'D': {'A': 0, 'B': 0, 'C': 0, 'D': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+ Step 1: Check the adjacency matrix entries for A and B.Matrix["A"]["B"] = 0 and Matrix["B"]["A"] = 0. This means there is no direct causal relationship between A and B.
+
+Step 2: Check if there is a common effect (collider) of A and B. According to rule 4, a variable "R" is a collider if the matrix entries in ["R","A"] = 0, ["R","B"] = 0, ["A","R"] = 1 and ["B","R"] = 1. 
+
+Step 3: Check each variable in the matrix to see if it could be a collider for A and B. 
+ 
+- For "C", matrix["C"]["B"] = 0 and matrix["C"]["B"] = 0, and matrix["C"]["A"] = 1 and matrix["B"]["C"] = 1. So, "C" is a collider for A and B.
+- For "D", matrix["D"]["A"] = 0 and matrix["D"]["B"] = 0, and matrix["A"]["D"] = 1 and matrix["B"]["D"] = 1. So, "D" is a collider for A and B.
+
+Step 4: Since we found a collider "C" and "D" for A and B, the hypothesis that there exists at least one collider (i.e., common effect) of A and B is correct. Final Answer: Yes.
+
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with D. A correlates with E. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, A is independent of B. A and B are independent given C. A is independent of C. A and C are independent given B. B is independent of C. B and C are independent given A.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of A and D.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'D'], ['A', 'E'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [['A', 'B'], ['A', 'C'], ['B', 'C']], 'Conditional Independencies': [['A', 'B'], ['A', 'C'], ['B', 'C']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['D', 'E']], 'B': [['D', 'E']], 'C': [['D', 'E']], 'D': [['A', 'B'], ['A', 'C'], ['A', 'E'], ['B', 'C'], ['B', 'E'], ['C', 'E']], 'E': [['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C'], ['B', 'D'], ['C', 'D']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{'D': [['A', 'B'], ['A', 'C'], ['B', 'C']], 'E': [['A', 'B'], ['A', 'C'], ['B', 'C']]}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 0, 'B': 0, 'C': 0, 'D': 0, 'E': 1}, 'E': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+
+Step 1: According to the adjacency matrix, matrix["A"]["D"] = 1 and matrix["D"]["A"] = 0. According to rule 2, "A" is a direct cause of "D", or "D" is a direct effect of "A".
+
+Step 2: Now, we need to check if there is a collider of "A" and "D". According to rule 4, "R" is a collider if the matrix entries in ["R","A"] = 0, ["R","D"] = 0, ["A","R"] = 1 and ["D","R"] = 1. 
+
+Step 3: We need to find a variable "R" such that matrix["R"]["A"] = 0, matrix["R"]["D"] = 0, matrix["A"]["R"] = 1 and matrix["D"]["R"] = 1. 
+
+Step 4: Checking the matrix, we find that there is no such variable "R" that satisfies these conditions. 
+
+Therefore, the hypothesis that there exists at least one collider (i.e., common effect) of A and D is incorrect. 
+The final answer is "No".
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with C. A correlates with D. A correlates with E. B correlates with C. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, A is independent of B.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of A and B.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [['A', 'B']], 'Conditional Independencies': []}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['C', 'D'], ['C', 'E'], ['D', 'E']], 'B': [['C', 'D'], ['C', 'E'], ['D', 'E']], 'C': [['A', 'B'], ['A', 'D'], ['A', 'E'], ['B', 'D'], ['B', 'E'], ['D', 'E']], 'D': [['A', 'B'], ['A', 'C'], ['A', 'E'], ['B', 'C'], ['B', 'E'], ['C', 'E']], 'E': [['A', 'B'], ['A', 'C'], ['A', 'D'], ['B', 'C'], ['B', 'D'], ['C', 'D']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{'C': [['A', 'B']], 'D': [['A', 'B']], 'E': [['A', 'B']]}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+
+Step 1: According to the adjacency matrix, matrix["A"]["B"] = 0 and matrix["B"]["A"] = 1. So, there is no the causal link between "A" and "B".
+ 
+Step 2: Now, we need to check if there is a collider of "A" and "B". According to rule 4, "R" is a collider if the matrix entries in ["R","A"] = 0, ["R","B"] = 0, ["A","R"] = 1 and ["B","R"] = 1. 
+
+Step 3: We need to find a variable "R" such that matrix["R"]["A"] = 0, matrix["R"]["B"] = 0, matrix["A"]["R"] = 1 and matrix["B"]["R"] = 1. 
+
+    Node "C", ["C","A"] = 0 and ["A","C"] = 1, and ["C","B"] = 0 and ["B","C"] = 1, so C is a common effect of A and B.
+    
+    Node "D", ["D","A"] = 0 and ["A","D"] = 1, and ["D","B"] = 0 and ["B","D"] = 1, so D is a common effect of A and B.
+
+    Node "E", ["E","A"] = 0 and ["A","E"] = 1, and ["E","B"] = 0 and ["B","E"] = 1, so E is a common effect of A and B.
+
+Step 4: So, the hypothesis that there exists at least one collider (i.e., common effect) of A and B is correct. The answer is "Yes".
+
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with B. A correlates with C. A correlates with D. A correlates with E. B correlates with C. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, B and C are independent given A. D and E are independent given A, B and C.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of B and C.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'B'], ['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [], 'Conditional Independencies': [['B', 'C'], ['D', 'E']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 0}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'B': [['A', 'D'], ['A', 'E'], ['D', 'E']], 'C': [['A', 'D'], ['A', 'E'], ['D', 'E']], 'D': [['A', 'B'], ['A', 'C'], ['B', 'C']], 'E': [['A', 'B'], ['A', 'C'], ['B', 'C']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{''}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 0}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+
+Step 1: According to the adjacency matrix, matrix["B"]["C"] = 0 and matrix["C"]["B"] = 0. This means that there is no direct causal relationship between "B" and "C" according to rules 2 and 3.
+
+Step 2: Now, we need to check if there is a collider of "B" and "C". According to rule 4, "R" is a collider if the matrix entries in ["R","C1"] = 0, ["R","C2"] = 0, ["C1","R"] = 1 and ["C2","R"] = 1. 
+
+Step 3: We need to check all the variables in the matrix to see if any of them could be a collider of "B" and "C". 
+
+    - For "A", matrix["A"]["B"] = 1 and matrix["A"]["C"] = 1, matrix["B"]["A"] = 1 and matrix["C"]["A"] = 1. So, "A" is not a collider of "B" and "C".
+    - For "D", matrix["D"]["B"] = 1 and matrix["D"]["C"] = 1, matrix["B"]["D"] = 1 and matrix["C"]["D"] = 1. So, "D" is not a collider of "B" and "C".
+    - For "E", matrix["E"]["B"] = 1 and matrix["E"]["C"] = 1, matrix["B"]["E"] = 1 and matrix["C"]["E"] = 1. So, "E" is not a collider of "B" and "C".
+
+Step 4: Since none of the variables in the matrix is a collider of "B" and "C", the hypothesis that there exists at least one collider of "B" and "C" is incorrect.
+
+Final Answer: No.
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with B. A correlates with C. A correlates with D. A correlates with E. B correlates with C. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, A and D are independent given B and C. A and D are independent given C. B and D are independent given A and C. B and D are independent given C. C and E are independent given A, B and D.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of A and D.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'B'], ['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [], 'Conditional Independencies': [['A', 'D'], ['B', 'D'], ['C', 'E']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['B', 'C'], ['B', 'E'], ['C', 'E']], 'B': [['A', 'C'], ['A', 'E'], ['C', 'E']], 'C': [['A', 'B'], ['A', 'D'], ['B', 'D']], 'D': [['C', 'E']], 'E': [['A', 'B'], ['A', 'D'], ['B', 'D']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{''}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+
+Step 1: Check the adjacency matrix for the relationship between A and D. According to the matrix, matrix["A"]["D"] = 0 and matrix["D"]["A"] = 0. This means that there is no direct causal relationship between A and D.
+
+Step 2: Check if there is a collider for A and D. According to rule 4, a variable "R" is a collider if the matrix entries in ["R","C1"] = 0, ["R","C2"] = 0, ["C1","R"] = 1 and ["C2","R"] = 1. 
+
+Step 3: Check for any variable "R" that satisfies the collider condition for A and D. 
+
+- For "R" = B, matrix["B"]["A"] = 1, matrix["A"]["B"] = 1, matrix["B"]["D"] = 0, and matrix["D"]["B"] = 0. So, B is not a collider for A and D.
+- For "R" = C, matrix["C"]["A"] = 1, matrix["A"]["C"] = 1, matrix["C"]["D"] = 1, and matrix["D"]["C"] = 1. So, C is not a collider for A and D.
+- For "R" = E, matrix["E"]["A"] = 1, matrix["A"]["E"] = 1, matrix["E"]["D"] = 1, and matrix["D"]["E"] = 1. So, E is not a collider for A and D.
+
+Step 4: Since there is no variable "R" that satisfies the collider condition for A and D, the hypothesis that there exists at least one collider (i.e., common effect) of A and D is incorrect.
+
+Final Answer: No.
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with B. A correlates with C. A correlates with D. A correlates with E. B correlates with C. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, A and D are independent given B and C. A and D are independent given C. B and D are independent given A and C. B and D are independent given C. C and E are independent given A, B and D.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of B and C.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'B'], ['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [], 'Conditional Independencies': [['A', 'D'], ['B', 'D'], ['C', 'E']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['B', 'C'], ['B', 'E'], ['C', 'E']], 'B': [['A', 'C'], ['A', 'E'], ['C', 'E']], 'C': [['A', 'B'], ['A', 'D'], ['B', 'D']], 'D': [['C', 'E']], 'E': [['A', 'B'], ['A', 'D'], ['B', 'D']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{''}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+
+Step 1: According to the hypothesis, we are looking for a common effect (collider) of B and C. 
+
+Step 2: From the adjacency matrix, we can see that matrix["B"]["C"] = 1 and matrix["C"]["B"] = 1. According to Rule 1, the causal direction between "B" and "C" is undetermined. 
+
+Step 3: Now, we need to check if there is a variable "R" such that "R" is a collider of "B" and "C". According to Rule 4, "R" is a collider if the matrix entries in ["R","B"] = 0, ["R","C"] = 0, ["B","R"] = 1 and ["C","R"] = 1.
+
+Step 4: Checking the matrix, we find that there is no such "R" that satisfies the conditions of Rule 4. 
+
+Therefore, the hypothesis that there exists at least one collider (i.e., common effect) of B and C is incorrect. The final answer is "No".
+
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with B. A correlates with C. A correlates with D. A correlates with E. B correlates with C. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, A and D are independent given B and C. A and D are independent given C. B and D are independent given A and C. B and D are independent given C. C and E are independent given A, B and D.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of B and D.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'B'], ['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [], 'Conditional Independencies': [['A', 'D'], ['B', 'D'], ['C', 'E']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['B', 'C'], ['B', 'E'], ['C', 'E']], 'B': [['A', 'C'], ['A', 'E'], ['C', 'E']], 'C': [['A', 'B'], ['A', 'D'], ['B', 'D']], 'D': [['C', 'E']], 'E': [['A', 'B'], ['A', 'D'], ['B', 'D']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{''}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+
+Step 1: we need to check if there exists a common effect (collider) of B and D. 
+
+Step 2: According to the rules, a collider exists if the matrix entries in ["R","C1"] = 0, ["R","C2"] = 0, ["C1","R"] = 1 and ["C2","R"] = 1. Here, "R" is the common effect (collider), and "C1" and "C2" are the causes (B and D in our case).
+
+Step 3: For B and D, we need to find a node R such that matrix["R"]["B"] = 0, matrix["R"]["D"] = 0, matrix["B"]["R"] = 1 and matrix["D"]["R"] = 1.
+
+Checking for A: matrix["A"]["B"] = 1, matrix["A"]["D"] = 0, matrix["B"]["A"] = 1 and matrix["D"]["A"] = 0. So, A is not a collider of B and D.
+
+Checking for C: matrix["C"]["B"] = 1, matrix["C"]["D"] = 1, matrix["B"]["C"] = 1 and matrix["D"]["C"] = 1. So, C is not a collider of B and D.
+
+Checking for E: matrix["E"]["B"] = 1, matrix["E"]["D"] = 1, matrix["B"]["E"] = 1 and matrix["D"]["E"] = 1. So, E is not a collider of B and D.
+
+Step 4: Therefore, according to the given adjacency matrix and the rules, there does not exist a collider (common effect) of B and D.
+Final Answer: No
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with B. A correlates with C. A correlates with D. A correlates with E. B correlates with C. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, A and D are independent given B and C. A and D are independent given C. B and D are independent given A and C. B and D are independent given C. C and E are independent given A, B and D.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of D and E.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'B'], ['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [], 'Conditional Independencies': [['A', 'D'], ['B', 'D'], ['C', 'E']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['B', 'C'], ['B', 'E'], ['C', 'E']], 'B': [['A', 'C'], ['A', 'E'], ['C', 'E']], 'C': [['A', 'B'], ['A', 'D'], ['B', 'D']], 'D': [['C', 'E']], 'E': [['A', 'B'], ['A', 'D'], ['B', 'D']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{''}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+
+Step 1: we need to check if there exists a common effect (collider) of D and E. 
+
+Step 2: Check the adjacency matrix entries for D and E. The entries are: matrix["D"]["E"] = 1, matrix["E"]["D"] = 1. According to Rule 1, the causal direction between D and E is undetermined.
+
+Step 3: Check if D is a collider.
+
+    The entries for D are: matrix["D"]["A"] = 0, matrix["D"]["B"] = 0, matrix["D"]["C"] = 1, matrix["A"]["D"] = 0, matrix["B"]["D"] = 0, matrix["C"]["D"] = 1, According to Rule 4, D is not a collider because not all the conditions are met.
+
+    Check if E is a collider. The entries for E are: matrix["E"]["A"] = 1, matrix["E"]["B"] = 1, matrix["E"]["C"] = 0, matrix["A"]["E"] = 1, matrix["B"]["E"] = 1, matrix["C"]["E"] = 0, According to Rule 4, E is not a collider because not all the conditions are met.
+
+Step 4: the hypothesis that there exists at least one collider of D and E is not correct. Final Answer: No
+
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with C. A correlates with D. A correlates with E. B correlates with C. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, A is independent of B. D and E are independent given A, B and C.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of A and B.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [['A', 'B']], 'Conditional Independencies': [['D', 'E']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 0}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['C', 'D'], ['C', 'E'], ['D', 'E']], 'B': [['C', 'D'], ['C', 'E'], ['D', 'E']], 'C': [['A', 'B'], ['A', 'D'], ['A', 'E'], ['B', 'D'], ['B', 'E'], ['D', 'E']], 'D': [['A', 'B'], ['A', 'C'], ['B', 'C']], 'E': [['A', 'B'], ['A', 'C'], ['B', 'C']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{'C': [['A', 'B']], 'D': [['A', 'B']], 'E': [['A', 'B']]}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 0}, 'E': {'A': 0, 'B': 0, 'C': 1, 'D': 0, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+ Step 1: According to the adjacency matrix, A and B do not have any direct causal relationship with each other as matrix["A"]["B"] = 0 and matrix["B"]["A"] = 0.
+
+Step 2: We need to find a common effect (collider) of A and B. According to rule 4, a variable "R" is a collider if the matrix entries in ["R","C1"] = 0, ["R","C2"] = 0, ["C1","R"] = 1 and ["C2","R"] = 1. 
+
+Step 3: Checking for C, D, and E as potential colliders:
+
+- For C: matrix["C"]["A"] = 0, matrix["C"]["B"] = 0, matrix["A"]["C"] = 1 and matrix["B"]["C"] = 1. So, C is a collider of A and B.
+
+- For D: matrix["D"]["A"] = 0, matrix["D"]["B"] = 0, but matrix["A"]["D"] = 1 and matrix["B"]["D"] = 1. So, D is not a collider of A and B.
+
+- For E: matrix["E"]["A"] = 0, matrix["E"]["B"] = 0, but matrix["A"]["E"] = 1 and matrix["B"]["E"] = 1. So, E is not a collider of A and B.
+
+Step 4: According to the results from step 3, there exists at least one collider (C) of A and B. Final Answer: Yes.
+
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with B. A correlates with C. A correlates with D. A correlates with E. B correlates with C. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, A and D are independent given B. A and D are independent given B and C. A and D are independent given B, C and E. A and D are independent given B and E. B and E are independent given A. B and E are independent given A and C. B and E are independent given A, C and D. B and E are independent given A and D. C and D are independent given A and B. C and D are independent given A, B and E. C and D are independent given B. C and D are independent given B and E. C and E are independent given A. C and E are independent given A and B. C and E are independent given A, B and D. C and E are independent given A and D. D and E are independent given A. D and E are independent given A and B. D and E are independent given A, B and C. D and E are independent given A and C. D and E are independent given B. D and E are independent given B and C.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of D and E.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'B'], ['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'C'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [], 'Conditional Independencies': [['A', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 0}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 0, 'E': 0}, 'D': {'A': 0, 'B': 1, 'C': 0, 'D': 0, 'E': 0}, 'E': {'A': 1, 'B': 0, 'C': 0, 'D': 0, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['B', 'C'], ['B', 'E'], ['C', 'E']], 'B': [['A', 'C'], ['A', 'D'], ['C', 'D']], 'C': [['A', 'B']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{''}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 0}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 0, 'E': 0}, 'D': {'A': 0, 'B': 1, 'C': 0, 'D': 0, 'E': 0}, 'E': {'A': 1, 'B': 0, 'C': 0, 'D': 0, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+
+Step 1: According to the adjacency matrix, matrix["D"]["E"] = 0 and matrix["E"]["D"] = 0. This means that neither "D" is a direct cause of "E", nor "E" is a direct cause of "D" according to rule 3.
+
+Step 2: Now, we need to check if there is any variable "R" that is a collider of "D" and "E". According to rule 4, "R" is a collider if the matrix entries in ["R","D"] = 0, ["R","E"] = 0, ["D","R"] = 1 and ["E","R"] = 1.
+
+Step 3: Checking each variable in the matrix, we find that there is no such variable "R" that satisfies the condition of rule 4. 
+
+Step 4: Therefore, the hypothesis that there exists at least one collider (i.e., common effect) of D and E is incorrect. The final answer is "No".
+
+_________________________________________________________________
+Premise: Suppose there is a closed system of 5 variables, A, B, C, D and E. All the statistical relations among these 5 variables are as follows: A correlates with C. A correlates with D. A correlates with E. B correlates with D. B correlates with E. C correlates with D. C correlates with E. D correlates with E. However, A is independent of B. A and B are independent given C. B is independent of C. B and C are independent given A. C and E are independent given A, B and D.
+Hypothesis:Hypothesis: There exists at least one collider (i.e., common effect) of A and B.
+ "Subtask 1"- The number of random variables and their names in given premise in JSON format:
+Output:
+{'number_of_random_variables': 5, 'names_of_random_variables': ['A', 'B', 'C', 'D', 'E']}
+ "Subtask 2"- All the dependencies, conditional and unconditional indepencies between all random variables extracted in "subtask 1":
+Output:
+{'All_of_Statistical_Relations': {'Dependencies': [['A', 'C'], ['A', 'D'], ['A', 'E'], ['B', 'D'], ['B', 'E'], ['C', 'D'], ['C', 'E'], ['D', 'E']], 'Unconditional Independencies': [['A', 'B'], ['B', 'C']], 'Conditional Independencies': [['A', 'B'], ['B', 'C'], ['C', 'E']]}}
+ "Subtask 3"- The adjacency matrix of all random variables extracted in "subtask 1" where each random variable is treated as a node within a fully connected undirected graph:
+Output:
+{'A': {'A': 0, 'B': 1, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 1, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 4"- Update the adjacency matrix extracted in output of "subtask 3" based on the specified unconditional independencies between random variables. Each pair of variables that is declared independent should have their corresponding value set to zero in the adjacency matrix. 
+- For each pair of variables listed as unconditional independent in "subtask 2", we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 1, 'D': 1, 'E': 0}}
+ "Subtask 5"- Update the adjacency matrix in the output of "Subtask 4" based on the specified conditional independencies between random variables extracted in "subtask 2". Each pair of variables that is declared conditional independent should have their corresponding value set to zero in the adjacency matrix.
+- For each pair of variables listed as conditional independent given other variable(s), we set their corresponding entries in the adjacency matrix to 0.
+- We do not change any other entries except those specified by the conditional independencies.
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 0, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 1, 'B': 1, 'C': 1, 'D': 0, 'E': 1}, 'E': {'A': 1, 'B': 1, 'C': 0, 'D': 1, 'E': 0}}
+ 
+"Subtask 6": In this subtask, for each key value in the "Adjacency Matrix" mentioned in output of "Subtask 5", the task is to extract only pairs of columns with values "1" step by step according to the provided steps and put it in "Candidates" dictinary:
+    follow these steps:
+        Step 1: Identify all rows (key values) in the matrix where there are at least two or more columns with value "1". For each identified row, find all pairs of different columns where the values are "1". Ensure to exclude rows that do not contain any pairs from the results. Make sure to check each row individually and include all valid pairs for every row.
+        Step 2: Display these pairs in a simplified JSON format, where each row name is a key, and the pairs values are a list of column names that are identified in step 1. If there are no such rows, show an empty JSON object.
+        Step 3: Do not include any rows with one or zero columns with "1" values in the output.
+Example output format:
+Candidates:
+{
+"row1_name": [["1value_column1_name", "1value_column2_name"], ["1value_column1_name", "1value_column3_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name", "1value_column6_name"]],
+...
+}
+The values in each row has to be pairs and the output cannot be as following:
+{
+"row1_name": [["1value_column1_name"], ["1value_column1_name"], ["1value_column2_name", "1value_column3_name"]],
+"row2_name": [["1value_column5_name"]],
+...
+}
+
+Please provide only the desired output formatted exactly as shown in the example without any further explanation. 
+Output:
+{'A': [['C', 'D'], ['C', 'E'], ['D', 'E']], 'B': [['D', 'E']], 'C': [['A', 'D']], 'D': [['A', 'B'], ['A', 'C'], ['A', 'E'], ['B', 'C'], ['B', 'E'], ['C', 'E']], 'E': [['A', 'B'], ['A', 'D'], ['B', 'D']]}
+ "Subtask 7"- In this subtask, given the output of "Subtask 6", "Candidates", and "Unconditional Independencies" in "Subtask 2", the task is to identify and extract all the pairs in the "Candidates" that are also present in the "Unconditional Independencies" step by step according to the provided steps.
+    follow these steps:
+        1- For each pair in the "Candidates" list, check if it is present in the "Unconditional Independencies" list.
+        3-Only keep all the pairs from "Candidates" that are also present in "Unconditional Independencies". If a pair in "Candidates" is found in "Conditional Independencies", keep it.
+        4-Remove any pairs in "Candidates" that are not found in "Conditional Independencies". If a pair in "Candidates" is not found in "Unonditional Independencies", remove it.
+        5-Output the result as the modified "Candidates" dictionary without any additional text or explanation.
+Only the updated "Candidates" dictionary and nothing else.
+Output:
+{'D': [['A', 'B'], ['B', 'C']], 'E': [['A', 'B']]}
+    "Subtask 8"- Given the adjacency matrix in the output of "Subtask 5" and the 'All Pairs' list in the output of "Subtask 7", for each key-value pair ('R') in 'All Pairs', we modify the adjacency matrix as follows:
+        -For each key "R" and pairs ("C1","C2") in the candidates, change the values in key "R" and pairs ("C1","C2") to zero.
+        -Ensure that only the specified modifications are made, and all other entries in the adjacency matrix remain unchanged.
+
+Output:
+{'A': {'A': 0, 'B': 0, 'C': 1, 'D': 1, 'E': 1}, 'B': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 1}, 'C': {'A': 1, 'B': 0, 'C': 0, 'D': 1, 'E': 0}, 'D': {'A': 0, 'B': 0, 'C': 0, 'D': 0, 'E': 1}, 'E': {'A': 0, 'B': 0, 'C': 0, 'D': 1, 'E': 0}}
+ "Subtask 9"- In this subtask, given the "Adjacency Matrix" mentioned in output of in "Subtask 8", evaluate the correctness of the hypothesis step by step according to the provided rules.
+    Rules:
+        1- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 1, then the causal direction between "R" and "C" is undetermined.
+        2- If matrix["R"]["C"] = 1 and matrix["C"]["R"] = 0, then "R" is a direct cause of "C", or "C" is a direct effect of "R".
+        3- If matrix["R"]["C"] = 0 and matrix["C"]["R"] = 1, then "C" is a direct cause of "R", or "R" is a direct effect of "C".
+        4- Test each variable in the matrix, for instance "R", "R" is a collider if the matrix entries in ["R","C1"] = 0, ["C1","R"] = 1,  ["R","C2"] = 0, and ["C2","R"] = 1
+Perform it step by step and Provide the final "Yes" or "No" answer.
+Output:
+Step 1: According to the rules, a node is a collider (common effect) if the matrix entries in ["R","C1"] = 0, ["R","C2"] = 0, ["C1","R"] = 1 and ["C2","R"] = 1. 
+
+Step 2: According to rule 4, "R" is a collider if the matrix entries in ["R","D"] = 0, ["R","E"] = 0, ["D","R"] = 1 and ["E","R"] = 1.
+
+Step 3: Checking each variable in the matrix 
+
+    Node C: ["C","A"] = 1 and ["A","C"] = 1, so C is not a common effect of A and B.
+
+    Node D: ["D","A"] = 0 and ["A","D"] = 1, and ["D","B"] = 0 and ["B","D"] = 1, so D is a common effect of A and B.
+
+    Node E: ["E","A"] = 0 and ["A","E"] = 1, and ["E","B"] = 0 and ["B","E"] = 1, so E is a common effect of A and B.
+
+Step 4: So, the hypothesis that there exists at least one collider (i.e., common effect) of A and B is correct. The answer is "Yes".
+_________________________________________________________________
+
+Your job is to follow exactly the same 9 subtask for the user-provided premise and hypothesis, Please execute all 9 subtasks step by step for the new premise and hypothesis, similar to the given examples in above.
+
